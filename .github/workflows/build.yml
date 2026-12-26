@@ -1,0 +1,23 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o NeonSweep.zip -d src
+      - run: brew install xcodegen
+      - name: Build IPA
+        working-directory: src
+        run: |
+          xcodegen generate
+          xcodebuild -project NeonSweep.xcodeproj -scheme NeonSweep -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/NeonSweep.app Payload/
+          zip -qr NeonSweep.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeonSweep-ipa
+          path: src/NeonSweep.ipa
